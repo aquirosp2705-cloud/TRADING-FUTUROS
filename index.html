@@ -142,6 +142,15 @@
   .rapida .fila .v{font-size:16px;}
   .rapida .fila.destacada{background:#18222f; margin:0 -8px; padding:10px;}
   .rapida .n{display:inline-block; width:20px; height:20px; line-height:20px; text-align:center; background:var(--chip); border-radius:50%; font-size:11px; font-weight:700; color:var(--text); margin-right:9px;}
+  .dirBtns{display:flex; gap:8px;}
+  .dirBtn{display:flex; flex-direction:column; align-items:center; gap:1px; min-width:112px; padding:6px 14px; border-radius:8px; border:1.5px solid var(--border); background:var(--panel2); color:var(--muted); font-weight:800; font-size:15px; cursor:pointer;}
+  .dirBtn small{font-size:11px; font-weight:600;}
+  .dirBtn.long.activo{background:rgba(46,163,107,.18); border-color:var(--green); color:var(--green);}
+  .dirBtn.short.activo{background:rgba(229,72,77,.16); border-color:var(--red); color:var(--red);}
+  .opinion{margin-top:10px; padding:10px 13px; border-radius:8px; font-size:13.5px; background:var(--panel2); border:1px solid var(--border); color:#c9d4e2;}
+  .opinion.afavor{border-color:rgba(46,163,107,.5);}
+  .opinion.encontra{border-color:rgba(212,167,44,.55);}
+  details.mas{margin:14px 0 0; padding:12px 15px;}
   .resumen{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:14px 0 4px;}
   @media(max-width:520px){ .resumen{grid-template-columns:1fr;} }
   .rcel{padding:12px 10px; border-radius:9px; text-align:center; background:var(--panel2); border:1.5px solid var(--border);}
@@ -199,18 +208,26 @@
 <!-- ══════════════ OPERAR ══════════════ -->
 <section class="panel" id="p-operar">
   <div class="cajaOp">
-    <h2>¿Qué moneda quieres consultar?</h2>
+    <h2>Abrir una operación</h2>
     <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end;">
-      <div class="campo"><label>Moneda</label><input id="monedaConsulta" placeholder="Ej.: BTC, SOL…" maxlength="20" style="width:170px"></div>
-      <div class="campo"><label>Cuánto quiero operar</label><input type="number" id="montoInvertir" placeholder="Automático" min="0" step="any" style="width:150px"></div>
-      <div class="campo"><label>Expresado en</label>
-        <select id="unidadMonto" style="width:150px" onchange="cambiarUnidad()">
-          <option value="usd" selected>US$ (dinero)</option>
-          <option value="moneda">Monedas</option>
-        </select>
+      <div class="campo"><label>1 · Moneda</label><input id="monedaConsulta" placeholder="Ej.: BTC, SOL…" maxlength="20" style="width:150px"></div>
+      <div class="campo"><label>2 · ¿Sube o baja?</label>
+        <div class="dirBtns">
+          <button type="button" id="dirLong" class="dirBtn long" onclick="elegirDireccion(true)">▲ LONG<small>creo que sube</small></button>
+          <button type="button" id="dirShort" class="dirBtn short" onclick="elegirDireccion(false)">▼ SHORT<small>creo que baja</small></button>
+        </div>
       </div>
-      <div class="campo"><label>Apalancamiento</label>
-        <select id="levConsulta" style="width:140px">
+      <div class="campo"><label>3 · Dinero que pongo</label>
+        <div style="display:flex">
+          <input type="number" id="montoInvertir" placeholder="Ej.: 50" min="0" step="any" style="width:110px; border-radius:6px 0 0 6px; border-right:none">
+          <select id="unidadMonto" style="width:105px; border-radius:0 6px 6px 0" onchange="cambiarUnidad()">
+            <option value="usd" selected>US$</option>
+            <option value="moneda">monedas</option>
+          </select>
+        </div>
+      </div>
+      <div class="campo"><label>4 · Apalancamiento</label>
+        <select id="levConsulta" style="width:175px">
           <option value="1">1x (sin apalanc.)</option>
           <option value="2">2x</option>
           <option value="3" selected>3x (recomendado)</option>
@@ -220,9 +237,9 @@
           <option value="20">20x (peligroso)</option>
         </select>
       </div>
-      <button id="btnConsultar" onclick="consultarMoneda()">Dame la asesoría</button>
+      <button id="btnConsultar" onclick="consultarMoneda()">Calcular mi operación</button>
     </div>
-    <div class="pista" style="margin-top:9px">Siempre en <b>margen aislado</b>. Si dejas la inversión vacía, la calculo con tu regla de riesgo (pestaña Ajustes).</div>
+    <div class="pista" style="margin-top:9px">Tú eliges el lado: la app te da los números y su opinión, pero no te bloquea. Siempre en <b>margen aislado</b>. Si dejas el dinero vacío, lo calculo con tu regla de riesgo (pestaña Ajustes).</div>
     <div id="recomendacion" class="nota" style="margin-top:12px; display:none"></div>
   </div>
   <div id="consultaResultado"></div>
@@ -503,7 +520,7 @@
     la <b>tendencia</b> (medias móviles de 20, 50 y 200 periodos alineadas), el <b>RSI</b> (que el precio no esté "sobrecalentado")
     y la <b>volatilidad</b> (que la moneda se mueva lo suficiente, pero no de forma salvaje). Solo cuando los tres filtros pasan, marca LONG (apostar a que sube) o SHORT (apostar a que baja). Si algo no cuadra, dice ESPERAR — y esperar también es una decisión de trading.</p>
     <p><b>Estudio experto de las 10 primeras:</b> después de cada análisis, la app estudia a fondo las 10 monedas mejor situadas, como haría un operador con experiencia: comprueba si la <b>temporalidad mayor</b> confirma la señal (dos temporalidades de acuerdo es lo más fiable que hay), si la tendencia es <b>limpia o picada</b> (un mercado que sube dando tumbos barre los stops aunque la dirección sea correcta: es la forma más común de perder teniendo razón), si el <b>volumen</b> acompaña, si el precio está <b>pegado a su media</b> (entrar sano) o disparado (perseguir), si el <b>funding</b> está caro en tu contra, y sobre todo hacia dónde va <b>Bitcoin</b>, porque casi todas las monedas lo siguen. De ahí sale una nota de 0 a 100, un veredicto por moneda y una recomendación razonada. Si la mejor candidata no convence, te lo dice.</p>
-    <p><b>Asesoría por moneda:</b> tras analizar el mercado, puedes escribir cualquier moneda (aunque no esté entre las 30) y la app la consulta en vivo, aplica los mismos filtros y te da el plan completo con <b>apalancamiento fijo de 3x en margen aislado</b>: dirección, con cuánto entrar, stop loss y take profit. Puedes escribir cuánto quieres invertir en US$ (ese monto es tu margen aislado) y la app te avisa si con esa inversión arriesgas más de tu regla de riesgo; si lo dejas vacío, calcula la inversión por ti. Si los filtros no se cumplen, te lo dice con claridad antes de mostrarte nada.</p>
+    <p><b>Operar (la pestaña principal):</b> escribes la moneda, eliges tú si va a subir (<b>LONG</b>) o a bajar (<b>SHORT</b>), cuánto dinero pones y el apalancamiento. La app te da la ficha para Binance con la cantidad, el Take Profit y el Stop Loss, y cuánto ganas o pierdes en cada caso. Su opinión aparece en una sola línea (si va a favor o en contra de tu dirección), pero <b>la decisión es tuya y nunca te bloquea</b>. Si tu monto no llega al mínimo que Binance acepta en esa moneda, la ficha usa ese mínimo y te dice cuánto necesitas libre. Si dejas el dinero vacío, lo calcula con tu regla de riesgo. El detalle (niveles en %, qué hacer después de entrar, por qué opina eso) está plegado en «Más detalles».</p>
     <p><b>Stop Loss (SL):</b> el precio donde la operación se cierra sola si vas perdiendo. Se calcula con la volatilidad real de la moneda (1.5 veces el ATR) y, cuando hace falta, se aleja para quedar <b>detrás del mínimo o máximo reciente</b> del mercado — así no salta por el vaivén normal del precio. <b>Nunca operes sin stop loss.</b> Eso sí: en movimientos muy bruscos el stop puede ejecutarse a un precio algo peor del indicado (se llama deslizamiento); con margen aislado, el tope absoluto de pérdida es el margen que depositaste en esa operación.</p>
     <p><b>Take Profit (TP):</b> el precio donde tomas la ganancia. Se coloca para ganar 2 veces lo que arriesgas (configurable). Con 2 a 1 te basta acertar algo más de 1 de cada 3 veces para no perder (antes de comisiones) — pero nadie puede garantizarte una tasa de acierto: la relación beneficio:riesgo solo controla cuánto ganas o pierdes en cada caso, no cuál de los dos ocurre.</p>
     <p><b>La regla del 1%:</b> en cada operación solo arriesgas el 1% de tu capital ($5 si tienes $500). El tamaño de la posición se calcula al revés de como lo hace la mayoría: primero se fija cuánto estás dispuesta a perder, y de ahí sale cuántas monedas comprar. Con esta regla necesitarías ~100 pérdidas seguidas para quebrar la cuenta.</p>
@@ -1195,7 +1212,8 @@ function guardarPos(){
   try {
     localStorage.setItem("radar_posiciones", JSON.stringify(posiciones.map(p => ({
       id: p.id, symbol: p.symbol, nombre: p.nombre, long: p.long,
-      entrada: p.entrada, cant: p.cant, lev: p.lev, tp: p.tp, sl: p.sl, dec: p.dec
+      entrada: p.entrada, cant: p.cant, lev: p.lev, tp: p.tp, sl: p.sl, dec: p.dec,
+      tendEntrada: p.tendEntrada, btcEntrada: p.btcEntrada
     }))));
   } catch (e){}
 }
@@ -1336,6 +1354,8 @@ async function anadirPosicion(){
     };
     if (editandoId){
       const i = posiciones.findIndex(x => x.id === editandoId);
+      // Si cambió la dirección, se vuelve a apuntar cómo estaba el mercado al entrar.
+      if (i >= 0 && posiciones[i].long !== datos.long){ datos.tendEntrada = undefined; datos.btcEntrada = undefined; }
       if (i >= 0) posiciones[i] = Object.assign(posiciones[i], datos);  // conserva id y precio
       cancelarEdicion();
     } else {
@@ -1388,6 +1408,21 @@ async function leerMercadoPos(){
   if (!ctxBTC && posiciones.length){
     try { ctxBTC = await tendenciaDe("BTCUSDT", tfSuperior(tf)); } catch (e){}
   }
+  // Se apunta cómo estaba el mercado al empezar a vigilarla. Si ella entró a propósito
+  // contra la tendencia, eso no es una alarma nueva: solo alerta lo que cambie después.
+  // En cuanto la tendencia se pone de su lado, se apunta también: si luego se gira, sí avisa.
+  let cambio = false;
+  for (const p of posiciones){
+    if (p.mercado){
+      const tendOk = p.long ? p.mercado.e20 >= p.mercado.e50 : p.mercado.e20 <= p.mercado.e50;
+      if (p.tendEntrada === undefined || (tendOk && p.tendEntrada === false)){ p.tendEntrada = tendOk; cambio = true; }
+    }
+    if (ctxBTC){
+      const btcOk = p.long ? ctxBTC.alcista : ctxBTC.bajista;
+      if (p.btcEntrada === undefined || (btcOk && p.btcEntrada === false)){ p.btcEntrada = btcOk; cambio = true; }
+    }
+  }
+  if (cambio) guardarPos();
 }
 
 async function latido(){
@@ -1415,8 +1450,9 @@ function analizarPos(p){
   let alerta = 0;
   if (m){
     const tendOk = p.long ? m.e20 >= m.e50 : m.e20 <= m.e50;
-    if (!tendOk){ alerta += 2; senales.push("✘ La tendencia de " + p.nombre + " se dio la vuelta: ya no acompaña a tu operación."); }
-    else senales.push("✔ La tendencia sigue de tu lado.");
+    if (!tendOk && p.tendEntrada === false) senales.push("• Abriste contra la tendencia de " + p.nombre + " (fue tu decisión): no cuenta como alarma; tu stop te protege.");
+    else if (!tendOk){ alerta += 2; senales.push("✘ La tendencia de " + p.nombre + " se dio la vuelta: ya no acompaña a tu operación."); }
+    else senales.push("✔ La tendencia " + (p.tendEntrada === false ? "ahora va" : "sigue") + " de tu lado.");
     if (m.efic < 0.2){ alerta += 1; senales.push("✘ Mercado picado (eficiencia " + (m.efic*100).toFixed(0) + "%): puede alcanzar tu stop por puro ruido."); }
     else if (m.efic >= 0.35) senales.push("✔ El movimiento es limpio (eficiencia " + (m.efic*100).toFixed(0) + "%).");
     const muro = p.long ? m.techo : m.suelo;
@@ -1427,7 +1463,8 @@ function analizarPos(p){
   }
   if (ctxBTC && p.symbol !== "BTCUSDT"){
     const btcOk = p.long ? ctxBTC.alcista : ctxBTC.bajista;
-    if (!btcOk){ alerta += 2; senales.push("✘ Bitcoin va en tu contra, y casi todas las monedas lo siguen."); }
+    if (!btcOk && p.btcEntrada === false) senales.push("• Bitcoin ya iba en tu contra cuando entraste: no cuenta como alarma nueva.");
+    else if (!btcOk){ alerta += 2; senales.push("✘ Bitcoin se giró en tu contra, y casi todas las monedas lo siguen."); }
     else senales.push("✔ Bitcoin acompaña tu dirección.");
   }
 
@@ -1948,13 +1985,16 @@ async function calcular(){
   if (!(dinero > 0))  return err("Falta el dinero que vas a poner.");
   if (!(tp > 0) && !(sl > 0)) return err("Escribe la moneda y pulsa Calcular para que rellene el Take Profit y el Stop Loss, o ponlos tú.");
 
-  // La dirección se deduce sola: si el objetivo está arriba es compra, si está abajo, venta.
-  const long = tp > 0 ? tp > entrada : sl < entrada;
-  if (tp > 0 && sl > 0){
-    if (long && !(tp > entrada && sl < entrada))
-      return err("En una compra el Take Profit va ARRIBA del precio de entrada y el Stop Loss ABAJO. Revisa los dos niveles.");
-    if (!long && !(tp < entrada && sl > entrada))
-      return err("En una venta el Take Profit va ABAJO del precio de entrada y el Stop Loss ARRIBA. Revisa los dos niveles.");
+  // Manda la dirección elegida en el selector. Si los niveles escritos son claramente de
+  // la otra dirección, se respeta lo que escribió y se cambia el selector, avisándolo.
+  const selDir = document.getElementById("cDir");
+  const encaja = l => (!(tp > 0) || (l ? tp > entrada : tp < entrada)) && (!(sl > 0) || (l ? sl < entrada : sl > entrada));
+  let long = selDir.value === "long";
+  let cambioDir = false;
+  if (!encaja(long)){
+    if (!encaja(!long))
+      return err("El Take Profit y el Stop Loss no pueden ir del mismo lado del precio de entrada. En LONG: TP arriba y SL abajo. En SHORT: TP abajo y SL arriba.");
+    long = !long; selDir.value = long ? "long" : "short"; cambioDir = true;
   }
 
   const fl = filtros[nom + "USDT"] || {};
@@ -1971,8 +2011,11 @@ async function calcular(){
     if (conUnaMas * entrada * (1 / lev + TAKER_FEE) <= dinero) cantidad = conUnaMas;
   }
   const decQty = fl.paso ? decimalesDe(fl.paso) : 4;
-  if (!(cantidad > 0))
-    return err("Con $" + dinero.toFixed(2) + " a " + lev + "x no llegas a la cantidad mínima que negocia " + nom + ". Sube el dinero o el apalancamiento.");
+  // Si el dinero no llega al mínimo que Binance acepta, se calcula con ese mínimo en vez de bloquear.
+  const minimo = cantidadMinima(fl, entrada);
+  const alMinimo = cantidad < minimo;
+  if (alMinimo) cantidad = minimo;
+  if (!(cantidad > 0)) return err("Escribe la moneda y pulsa Calcular para que traiga sus reglas de Binance.");
 
   const nocional = cantidad * entrada;
   const fee = p => cantidad * p * TAKER_FEE;
@@ -1994,7 +2037,11 @@ async function calcular(){
 
   const rel = (gananciaNeta !== null && perdidaTotal > 0) ? gananciaNeta / perdidaTotal : null;
   const necesitas = nocional / lev + nocional * TAKER_FEE;
-  let notas = "<div class='nota' style='margin-top:12px'><b>" + (long ? "Compra (LONG)" : "Venta (SHORT)") + "</b> de <b>" +
+  let notas = (cambioDir ? "<div class='nota' style='margin-top:12px'>ℹ️ Tus niveles son de una <b>" + (long ? "compra (LONG)" : "venta (SHORT)") +
+      "</b>, así que cambié la dirección para que cuadren. Si querías la otra, cambia la dirección y te relleno los niveles.</div>" : "") +
+    (alMinimo ? "<div class='nota' style='margin-top:12px'>ℹ️ Con $" + dinero.toFixed(2) + " a " + lev + "x no se llega al mínimo que Binance acepta en " + nom +
+      ", así que el cálculo usa ese mínimo (" + cantidad.toFixed(decQty) + " " + nom + ").</div>" : "") +
+    "<div class='nota' style='margin-top:12px'><b>" + (long ? "Compra (LONG)" : "Venta (SHORT)") + "</b> de <b>" +
     cantidad.toFixed(decQty) + " " + nom + "</b> · cada punto que se mueva " + nom + " son $" + cantidad.toFixed(decQty) +
     " para ti · comisiones ya descontadas (0.05% al abrir y al cerrar).<br>" +
     "💳 <b>Necesitas $" + necesitas.toFixed(2) + " libres</b> en tu monedero de Futuros para que Binance acepte esta orden " +
@@ -2225,49 +2272,65 @@ function notasDobles(d){
   return tec + " · <b>Nota del experto: " + d.exp.pts + "/100</b> ← esta es la que manda";
 }
 
-let dirForzada = null; // dirección elegida a mano cuando la app no recomienda ninguna
-
-// Selector para elegir el lado cuando la app no da una dirección propia.
-function selectorDireccion(long){
-  return "<div class='nota' style='display:flex; gap:12px; align-items:center; flex-wrap:wrap'>" +
-    "<b>Si aun así vas a entrar, ¿de qué lado?</b>" +
-    "<select onchange='cambiarDirForzada(this.value)' style='background:var(--panel2); border:1px solid var(--border); border-radius:6px; color:var(--text); padding:8px 11px; font-size:14px'>" +
-    "<option value='long'" + (long ? " selected" : "") + ">Compra (LONG) — apuesto a que sube</option>" +
-    "<option value='short'" + (!long ? " selected" : "") + ">Venta (SHORT) — apuesto a que baja</option>" +
-    "</select></div>";
+// La dirección la decide ella con los dos botones de Operar; la app solo opina.
+// Se recuerda entre visitas para no tener que marcarla cada vez.
+let dirElegida = (function(){
+  try { return localStorage.getItem("radar_dir") !== "short"; } catch (e){ return true; }
+})();
+function marcarDireccion(){
+  document.getElementById("dirLong").classList.toggle("activo", dirElegida);
+  document.getElementById("dirShort").classList.toggle("activo", !dirElegida);
 }
-function cambiarDirForzada(v){
-  dirForzada = v === "long";
+function fijarDireccion(long){
+  dirElegida = long;
+  try { localStorage.setItem("radar_dir", long ? "long" : "short"); } catch (e){}
+  marcarDireccion();
+}
+function elegirDireccion(long){
+  fijarDireccion(long);
   if (ultimaConsulta){
     document.getElementById("consultaResultado").innerHTML = htmlConsulta(ultimaConsulta.d, ultimaConsulta.tf);
     arrancarVigilancia(ultimaConsulta.d);
   }
 }
 
-// Respuesta directa a «¿qué te parece esta moneda?»: lo primero que se ve, en grande.
-function dictamen(d, long){
-  const v = d.exp ? d.exp.veredicto : null;
-  const dir = long ? "LONG (comprar)" : "SHORT (vender)";
-  const pts = d.exp ? d.exp.pts : 0;
-  let clase, titulo, texto;
-  if (v === "pref"){
-    clase = "si"; titulo = "SÍ — ábrela en " + dir;
-    texto = "Es una buena candidata (" + pts + "/100): la señal técnica y el mercado van del mismo lado. Sigue la ficha de abajo al pie de la letra.";
-  } else if (v === "acep"){
-    clase = "quiza"; titulo = "PUEDES — en " + dir + ", con prudencia";
-    texto = "Cumple (" + pts + "/100), pero no es de las mejores. Si la operas, hazlo con menos dinero del habitual y revisa el checklist.";
-  } else if (v === "ries"){
-    clase = "quiza"; titulo = "MEJOR NO — es riesgosa";
-    texto = "La señal apunta a " + dir + ", pero el estudio la castiga (" + pts + "/100) por los motivos de abajo. Yo esperaría.";
-  } else if (d.exp && d.exp.vetos && d.exp.vetos.length){
-    clase = "no"; titulo = "NO — no es apta para dejarla sola";
-    texto = "La señal apunta a " + dir + ", pero " + d.exp.vetos.join(" y ") +
-      ". Como no vas a poder vigilarla, el vaivén normal te alcanzaría el stop mientras trabajas. Busca otra moneda más tranquila.";
+// Lo que opina la app de la dirección elegida, en una línea. Informa, no bloquea.
+function opinionApp(d, long){
+  const lado = long ? "LONG" : "SHORT";
+  let txt, clase = "";
+  if (d.senal !== "ESPERAR"){
+    const suya = d.senal === "LONG";
+    const nota = d.exp ? " (nota " + d.exp.pts + "/100, " + ETIQ_VD[d.exp.veredicto].toLowerCase() + ")" : "";
+    if (suya === long){
+      clase = "afavor";
+      txt = "✔ <b>La app también ve " + lado + "</b>" + nota + ".";
+    } else {
+      clase = "encontra";
+      txt = "⚠️ <b>La app ve " + d.senal + "</b>" + nota + " <b>y tú vas en " + lado + "</b>. Puedes hacerlo: los números de abajo son para tu " + lado + ".";
+    }
   } else {
-    clase = "no"; titulo = "NO la operes";
-    texto = "La señal apunta a " + dir + ", pero el estudio la descarta (" + pts + "/100) por los motivos de abajo.";
+    const t = d.tendencia;
+    if (t === "Lateral") txt = "• <b>Sin tendencia clara</b>: la app no ve ventaja ni para LONG ni para SHORT ahora mismo.";
+    else {
+      const aFavor = (t === "Alcista") === long;
+      clase = aFavor ? "afavor" : "encontra";
+      txt = (aFavor ? "✔ " : "⚠️ ") + "La tendencia de fondo es <b>" + t.toLowerCase() + "</b>: tu " + lado + " va " +
+        (aFavor ? "a favor" : "en contra") + ", aunque hoy no se cumplen todos los filtros para una señal.";
+    }
   }
-  return "<div class='dictamen " + clase + "'><span class='dt'>" + titulo + "</span><span class='dx'>" + texto + "</span></div>";
+  if (ctxBTC && d.symbol !== "BTCUSDT"){
+    const btcFavor = long ? ctxBTC.alcista : ctxBTC.bajista;
+    txt += " Bitcoin está <b>" + (ctxBTC.alcista ? "subiendo" : "bajando") + "</b> (" + (btcFavor ? "a tu favor" : "en tu contra") + ").";
+  }
+  return "<div class='opinion " + clase + "'>" + txt + "</div>";
+}
+
+// Los motivos detrás de la opinión, para quien quiera leerlos (van dentro de «Más detalles»).
+function motivosOpinion(d){
+  const lista = d.senal === "ESPERAR" ? d.razones : (d.exp ? d.exp.notas : []);
+  if (!lista || !lista.length) return "";
+  return "<h4 style='margin:12px 0 4px; font-size:13px; color:var(--muted)'>Por qué opina eso la app</h4>" +
+    "<ul class='razones'>" + lista.map(r => "<li>" + r + "</li>").join("") + "</ul>";
 }
 
 // Si el estudio experto rechazó o degradó esta moneda, el aviso manda sobre el plan.
@@ -2348,7 +2411,8 @@ function mostrarPlan(symbol){
       "<div class='planTitulo'><span class='par'>" + d.nombre + "</span><span class='senal ESPERAR'>ESPERAR</span></div>" +
       "<div class='planVacio'>Ahora mismo <b>no se recomienda operar</b> esta moneda:</div>" +
       "<ul class='razones'>" + d.razones.map(r => "<li>" + r + "</li>").join("") + "</ul>" +
-      "<div class='nota'>Esperar es parte del sistema: entrar sin que se cumplan los filtros es apostar, no operar. Vuelve a analizar más tarde o revisa las monedas con señal.</div>";
+      "<div class='nota'>Esperar es parte del sistema: entrar sin que se cumplan los filtros es apostar, no operar. Vuelve a analizar más tarde o revisa las monedas con señal.</div>" +
+      botonOperar(d.nombre, null);
     return;
   }
 
@@ -2358,17 +2422,37 @@ function mostrarPlan(symbol){
     "<span class='senal " + d.senal + "'>" + (long ? "LONG (comprar)" : "SHORT (vender)") + "</span>" +
     "<span class='precio'>" + notasDobles(d) + " · velas de " + etiquetaTf(tfUsado) + "</span></div>" +
     avisoExperto(d) +
-    calcularFilasPlan(d, long, null);
+    botonOperar(d.nombre, long) +
+    calcularFilasPlan(d, long);
 }
 
-// Genera las filas del plan. levFijo = null usa el apalancamiento sugerido (limitado por
-// el selector); un número (p. ej. 3) lo fuerza, como en la asesoría por moneda.
-// gananciaPrimero = true pone la posible ganancia como primera línea (asesoría).
-function calcularFilasPlan(d, long, levFijo, gananciaPrimero){
-  const campoCapital = document.getElementById("capital");
-  const vCap = parseFloat(campoCapital.value);
-  const capital = Number.isFinite(vCap) ? Math.max(10, vCap) : 500;
-  if (capital !== vCap) campoCapital.value = capital; // refleja el valor realmente usado
+// Lleva la moneda a la pestaña Operar. long = null conserva la dirección que ella tenga elegida.
+function botonOperar(nombre, long){
+  return "<button onclick=\"asesorarRecomendada('" + nombre + "', " + long + ")\" style='margin-top:10px; padding:9px 16px; font-size:13.5px; background:var(--green); border:none; color:#fff; font-weight:700; border-radius:7px; cursor:pointer'>" +
+    "🎯 Operar " + nombre + (long === null ? "" : long ? " en LONG" : " en SHORT") + "</button>";
+}
+
+function capitalActual(){
+  const campo = document.getElementById("capital");
+  const v = parseFloat(campo.value);
+  const capital = Number.isFinite(v) ? Math.max(10, v) : 500;
+  if (capital !== v) campo.value = capital; // refleja el valor realmente usado
+  return capital;
+}
+
+// Cantidad mínima que Binance acepta en una moneda: al menos un paso de cantidad y un
+// valor de posición que llegue a su mínimo en dólares (con 1% de holgura por si el
+// precio se mueve entre el cálculo y la orden).
+function cantidadMinima(fl, precio){
+  let min = fl.minPos ? fl.minPos * 1.01 / precio : 0;
+  if (fl.paso) min = Math.max(fl.paso, aPaso(min, fl.paso, "ceil"));
+  return min;
+}
+
+// Plan resumido de la pestaña Mercado: tamaño automático con la regla de riesgo y el
+// apalancamiento sugerido (limitado en Ajustes). La ficha para Binance está en Operar.
+function calcularFilasPlan(d, long){
+  const capital = capitalActual();
   const riesgoPct = parseFloat(document.getElementById("riesgo").value);
   const rr = parseFloat(document.getElementById("rr").value);
   const maxLev = parseInt(document.getElementById("maxlev").value);
@@ -2379,269 +2463,123 @@ function calcularFilasPlan(d, long, levFijo, gananciaPrimero){
   // que la idea haya fallado. Un operador lo coloca detrás de la última estructura: por
   // debajo del mínimo reciente en una compra, por encima del máximo en una venta.
   const niv = calcularNiveles(d, long, entrada, rr);
-  const distSL = niv.distSL, stopEstructural = niv.estructural;
-  const slBruto = niv.sl, tpBruto = niv.tp;
-  const distPct = distSL / entrada;
+  const distPct = niv.distSL / entrada;
 
   // Apalancamiento: que la liquidación (estimada de forma conservadora, con margen de
   // mantenimiento) quede BUFFER_LIQ veces más lejos que el SL.
-  let lev;
-  if (levFijo){
-    lev = levFijo;
-  } else {
-    lev = Math.floor(Math.min(0.9 / (BUFFER_LIQ * distPct), 1 / (BUFFER_LIQ * distPct + MMR_EST)));
-    lev = Math.max(1, Math.min(maxLev, lev));
-  }
-
-  // ¿Escribió la usuaria cuánto quiere operar? Puede hacerlo en dólares o en monedas;
-  // aquí se traduce siempre a dinero (margen), que es lo que usa el resto del cálculo.
-  let inversion = null, invAjustada = false, cantPedida = null;
-  if (levFijo){
-    const vInv = parseFloat(document.getElementById("montoInvertir").value);
-    const enMonedas = document.getElementById("unidadMonto").value === "moneda";
-    if (Number.isFinite(vInv) && vInv > 0){
-      if (enMonedas){ cantPedida = vInv; inversion = vInv * entrada / lev; }
-      else inversion = vInv;
-    }
-  }
-
-  let cantidad, nocional, margen;
-  let ajustado = false, riesgoReal = riesgoUSD;
-  if (inversion !== null){
-    // La inversión indicada es el margen aislado; de ahí sale el tamaño.
-    if (inversion > capital){ inversion = capital; invAjustada = true; }
-    margen = inversion;
-    nocional = margen * lev;
-    cantidad = nocional / entrada;
-    riesgoReal = nocional * distPct;
-  } else {
-    // Automático: primero se fija la pérdida máxima, de ahí sale la cantidad.
-    cantidad = riesgoUSD / distSL;
-    nocional = cantidad * entrada;
-    margen = nocional / lev;
-    // Tope de seguridad: el margen nunca supera el 25% del capital.
-    const margenMax = capital * MARGEN_MAX_PCT;
-    if (margen > margenMax){
-      const f = margenMax / margen;
-      cantidad *= f; nocional *= f; margen = margenMax; riesgoReal = riesgoUSD * f;
-      ajustado = true;
-    }
-  }
+  let lev = Math.floor(Math.min(0.9 / (BUFFER_LIQ * distPct), 1 / (BUFFER_LIQ * distPct + MMR_EST)));
+  lev = Math.max(1, Math.min(maxLev, lev));
 
   // Binance solo acepta precios múltiplos del tick y cantidades múltiplos del paso; sin
   // este ajuste los números del plan no se pueden ni escribir en la plataforma.
   const fl = filtros[d.symbol] || {};
   const dec = fl.tick ? decimalesDe(fl.tick) : d.decimales;
-  const decQty = fl.paso ? decimalesDe(fl.paso) : (cantidad >= 100 ? 0 : cantidad >= 1 ? 2 : 5);
+  const decQty = fl.paso ? decimalesDe(fl.paso) : 5;
   // Se redondea alejando del precio: nunca acerca el stop ni recorta el objetivo.
-  const sl = aPaso(slBruto, fl.tick, long ? "floor" : "ceil");
-  const tp = aPaso(tpBruto, fl.tick, long ? "ceil" : "floor");
-  if (fl.paso) cantidad = aPaso(cantidad, fl.paso, "floor");
-  // Todo lo demás se recalcula desde la cantidad ya válida, para que las cifras cuadren.
-  nocional = cantidad * entrada;
-  margen = nocional / lev;
-  riesgoReal = cantidad * Math.abs(entrada - sl);
-  const posInvalida = cantidad <= 0 ? "cantidad" : (fl.minPos && nocional < fl.minPos) ? "minimo" : null;
+  const sl = aPaso(niv.sl, fl.tick, long ? "floor" : "ceil");
+  const tp = aPaso(niv.tp, fl.tick, long ? "ceil" : "floor");
 
+  // Primero se fija la pérdida máxima y de ahí sale la cantidad; el margen nunca pasa
+  // del 25% del capital. Si el resultado no llega al mínimo de Binance, se usa el mínimo.
+  let cantidad = Math.min(riesgoUSD / niv.distSL, capital * MARGEN_MAX_PCT * lev / entrada);
+  if (fl.paso) cantidad = aPaso(cantidad, fl.paso, "floor");
+  const minimo = cantidadMinima(fl, entrada);
+  const alMinimo = cantidad < minimo;
+  if (alMinimo) cantidad = minimo;
+
+  const nocional = cantidad * entrada;
+  const margen = nocional / lev;
+  const riesgoReal = cantidad * Math.abs(entrada - sl);
   const distLiq = Math.min(0.9 / lev, 1 / lev - MMR_EST);
   const liq = long ? entrada * (1 - distLiq) : entrada * (1 + distLiq);
   const slAntesDeLiq = long ? sl > liq : sl < liq;
   const comision = nocional * TAKER_FEE * 2;
   const perdidaTotal = riesgoReal + comision;
-  const gananciaNeta = riesgoReal * rr - comision;
+  const gananciaNeta = cantidad * Math.abs(tp - entrada) - comision;
 
-  const filaEntrada  = fila("Precio de entrada (aprox.)", fmtPrecio(entrada, dec) + " USDT");
-  const filaSL       = fila("🛑 Stop Loss", fmtPrecio(sl, dec) + " USDT <span class='down'>(" + (long?"−":"+") + (Math.abs(sl-entrada)/entrada*100).toFixed(2) + "%)</span>");
   // Objetivo intermedio: se alcanza MUCHO más a menudo que el objetivo completo.
   // Cerrar ahí la mitad convierte ganancias que se evaporan en dinero cobrado.
   const dist1R = Math.abs(entrada - sl);
   const tp1 = aPaso(long ? entrada + dist1R : entrada - dist1R, fl.tick, long ? "floor" : "ceil");
   const cant1 = fl.paso ? aPaso(cantidad / 2, fl.paso, "floor") : cantidad / 2;
   const ganaParcial = cant1 * Math.abs(tp1 - entrada) - comision / 2;
-  const filaTP1 = cant1 > 0 ? fila("🎯 Objetivo 1 — cierra la MITAD aquí (" + cant1.toFixed(decQty) + " " + d.nombre + ")",
-    fmtPrecio(tp1, dec) + " USDT <span class='up'>(+$" + ganaParcial.toFixed(2) + " a tu bolsillo)</span>") : "";
-  // Si la posición es tan pequeña que no se puede partir en dos, hay que decirlo:
-  // intentar cerrar la mitad daría una cantidad que Binance rechaza.
-  const noSePuedePartir = gananciaPrimero && cant1 <= 0 && cantidad > 0;
-  const filaTP       = fila((cant1 > 0 ? "🏁 Objetivo 2 — el resto" : "🎯 Take Profit"), fmtPrecio(tp, dec) + " USDT <span class='up'>(" + (long?"+":"−") + (Math.abs(tp-entrada)/entrada*100).toFixed(2) + "%)</span>");
-  const filaCant     = fila("Cantidad a " + (long ? "comprar" : "vender"), cantidad.toFixed(decQty) + " " + d.nombre);
-  const filaValor    = fila("Valor de la posición", "$" + nocional.toFixed(2));
-  const filaLev      = fila(levFijo ? "Apalancamiento (fijo)" : "Apalancamiento sugerido", lev + "x" + (levFijo ? " aislado" : ""));
-  const filaMargen   = "<div class='fila destacada'><span class='k'>💰 " + (inversion !== null ? "Tu inversión (margen aislado)" : "Margen AISLADO a usar (con cuánto entras)") + "</span><span class='v'>$" + margen.toFixed(2) + "</span></div>";
-  const filaPerdida  = fila("Pérdida si toca el SL (con comisiones)", "<span class='down'>−$" + perdidaTotal.toFixed(2) + " (" + (perdidaTotal/capital*100).toFixed(1) + "% del capital)</span>");
-  const filaGanancia = fila("Ganancia si toca el TP (con comisiones)", "<span class='up'>+$" + gananciaNeta.toFixed(2) + "</span>");
-  const filaGananciaTop = "<div class='fila destacada'><span class='k'>💵 Posible ganancia si toca el TP (con comisiones)</span><span class='v'><span class='up'>+$" + gananciaNeta.toFixed(2) + "</span></span></div>";
-  const filaLiq      = fila("Liquidación (estimación prudente)", fmtPrecio(liq, dec) + " · SL protege " + (slAntesDeLiq ? "<span class='ok'>✔</span>" : "<span class='mal'>✘ NO OPERAR</span>"));
-  const filaCom      = fila("Comisiones estimadas", "~$" + comision.toFixed(2));
   const muro = long ? d.techo : d.suelo;
-  const filaMuro = muro ? fila((long ? "Techo" : "Suelo") + " del rango reciente",
-    fmtPrecio(muro, dec) + " · " + ((long ? muro <= tp : muro >= tp)
-      ? "<span class='mal'>⚠ está antes de tu objetivo</span>"
-      : "<span class='ok'>✔ camino despejado</span>")) : "";
-  const filaFund     = d.funding !== undefined ? fila("Funding (cada " + d.fundingHoras + " h)", (d.funding*100).toFixed(4) + "% · " + descFunding(d.funding, long)) : "";
 
-  // Las tres cifras que de verdad importan, bien grandes y antes que nada.
-  // Ficha rápida: lo mínimo para colocar la orden, en el orden en que ella lo necesita.
-  const fr = (n, k, v, clase) => "<div class='fila" + (clase ? " " + clase : "") + "'><span class='k'><span class='n'>" + n + "</span>" + k + "</span><span class='v'>" + v + "</span></div>";
-  const fichaRapida = !gananciaPrimero ? "" :
-    "<div class='rapida'>" +
-    "<div class='cabRapida'><span>💵 ¿Cuánto pongo en " + d.nombre + "?</span>" +
-    "<input type='number' id='montoRapido' step='any' value='" +
-      (unidadEsMoneda() ? cantidad.toFixed(decQty) : margen.toFixed(2)) +
-    "' onchange='cambiarMonto(this.value)'>" +
-    "<select onchange='cambiarUnidadRapida(this.value)' style='background:var(--panel2); border:1px solid var(--border); border-radius:7px; color:var(--text); padding:9px 10px; font-size:14px'>" +
-      "<option value='usd'" + (unidadEsMoneda() ? "" : " selected") + ">US$</option>" +
-      "<option value='moneda'" + (unidadEsMoneda() ? " selected" : "") + ">" + d.nombre + "</option></select>" +
-    "<span class='pista'>= " + (unidadEsMoneda() ? "$" + margen.toFixed(2) + " de tu dinero" : cantidad.toFixed(decQty) + " " + d.nombre) + "</span></div>" +
-    "<div class='filas'>" +
-    fr(1, "Precio de entrada", fmtPrecio(entrada, dec) + " USDT") +
-    fr(2, "Posición", "<b>" + cantidad.toFixed(decQty) + " " + d.nombre + "</b> · $" + nocional.toFixed(2)) +
-    fr(3, "🎯 Take Profit", "<span class='up'>" + fmtPrecio(tp, dec) + "</span>") +
-    fr(4, "🛑 Stop Loss", "<span class='down'>" + fmtPrecio(sl, dec) + "</span>") +
-    fr(5, "Ganancia probable", "<span class='up'>+$" + gananciaNeta.toFixed(2) + "</span>", "destacada") +
-    fr(6, "Pérdida probable", "<span class='down'>−$" + perdidaTotal.toFixed(2) + "</span>", "destacada") +
-    "</div><div class='pista' style='margin-top:8px'>Ganancia y pérdida ya con las comisiones descontadas. Cambia el monto y todo se recalcula.</div></div>";
+  const filas =
+    fila("Precio de entrada (aprox.)", fmtPrecio(entrada, dec) + " USDT") +
+    fila("🛑 Stop Loss", fmtPrecio(sl, dec) + " USDT <span class='down'>(" + (long?"−":"+") + (Math.abs(sl-entrada)/entrada*100).toFixed(2) + "%)</span>") +
+    (cant1 > 0 ? fila("🎯 Objetivo 1 — cierra la MITAD aquí (" + cant1.toFixed(decQty) + " " + d.nombre + ")",
+      fmtPrecio(tp1, dec) + " USDT <span class='up'>(+$" + ganaParcial.toFixed(2) + " a tu bolsillo)</span>") : "") +
+    fila((cant1 > 0 ? "🏁 Objetivo 2 — el resto" : "🎯 Take Profit"), fmtPrecio(tp, dec) + " USDT <span class='up'>(" + (long?"+":"−") + (Math.abs(tp-entrada)/entrada*100).toFixed(2) + "%)</span>") +
+    fila("Cantidad a " + (long ? "comprar" : "vender"), cantidad.toFixed(decQty) + " " + d.nombre) +
+    fila("Valor de la posición", "$" + nocional.toFixed(2)) +
+    fila("Apalancamiento sugerido", lev + "x") +
+    "<div class='fila destacada'><span class='k'>💰 Margen AISLADO a usar (con cuánto entras)</span><span class='v'>$" + margen.toFixed(2) + "</span></div>" +
+    fila("Pérdida si toca el SL (con comisiones)", "<span class='down'>−$" + perdidaTotal.toFixed(2) + " (" + (perdidaTotal/capital*100).toFixed(1) + "% del capital)</span>") +
+    fila("Ganancia si toca el TP (con comisiones)", "<span class='up'>+$" + gananciaNeta.toFixed(2) + "</span>") +
+    (muro ? fila((long ? "Techo" : "Suelo") + " del rango reciente",
+      fmtPrecio(muro, dec) + " · " + ((long ? muro <= tp : muro >= tp)
+        ? "<span class='mal'>⚠ está antes de tu objetivo</span>"
+        : "<span class='ok'>✔ camino despejado</span>")) : "") +
+    fila("Liquidación (estimación prudente)", fmtPrecio(liq, dec) + " · SL protege " + (slAntesDeLiq ? "<span class='ok'>✔</span>" : "<span class='mal'>✘</span>")) +
+    fila("Comisiones estimadas", "~$" + comision.toFixed(2)) +
+    (d.funding !== undefined ? fila("Funding (cada " + d.fundingHoras + " h)", (d.funding*100).toFixed(4) + "% · " + descFunding(d.funding, long)) : "");
 
-  const resumen = "<div class='resumen'>" +
-    "<div class='rcel inv'><span class='rt'>Inviertes</span><span class='rv'>$" + margen.toFixed(2) + "</span>" +
-      "<span class='rs'>margen aislado a " + lev + "x</span></div>" +
-    "<div class='rcel gan'><span class='rt'>Puedes ganar</span><span class='rv up'>+$" + gananciaNeta.toFixed(2) + "</span>" +
-      "<span class='rs'>si toca el Take Profit</span></div>" +
-    "<div class='rcel per'><span class='rt'>Puedes perder</span><span class='rv down'>−$" + perdidaTotal.toFixed(2) + "</span>" +
-      "<span class='rs'>si toca el Stop Loss</span></div></div>";
-
-  const filas = gananciaPrimero
-    ? filaGananciaTop + filaPerdida + filaEntrada + filaSL + filaTP1 + filaTP + filaCant + filaValor + filaLev + filaMargen + filaMuro + filaLiq + filaCom + filaFund
-    : filaEntrada + filaSL + filaTP1 + filaTP + filaCant + filaValor + filaLev + filaMargen + filaPerdida + filaGanancia + filaMuro + filaLiq + filaCom + filaFund;
-
-  if (gananciaPrimero) nivelesPlan = posInvalida ? null : { long, sl, tp, cantidad: cantidad.toFixed(decQty), lev, margen: margen.toFixed(2), dec };
-  // Se guarda el plan completo para poder mandarlo a la pestaña Mi posición sin
-  // que ella tenga que volver a escribir nada.
-  if (gananciaPrimero && !posInvalida)
-    planParaVigilar = { symbol: d.symbol, nombre: d.nombre, long: long, entrada: entrada,
-      cant: cantidad, tp: tp, sl: sl, lev: lev, dec: dec };
-
-  if (posInvalida)
-    return "<div class='filas'>" + filas + "</div>" +
-      "<div class='nota alerta'>🚫 <b>Binance no aceptaría esta posición: es demasiado pequeña.</b> " +
-      (posInvalida === "cantidad"
-        ? "La cantidad que sale no llega ni a la unidad mínima que negocia " + d.nombre + "."
-        : "El valor de la posición ($" + nocional.toFixed(2) + ") queda por debajo del mínimo de $" + fl.minPos + " que exige Binance para " + d.nombre + ".") +
-      " Sube el «Valor a invertir», o elige una moneda de menor precio unitario.</div>";
-
-  const alertaLiq = (gananciaPrimero && !slAntesDeLiq)
-    ? "<div class='nota alerta' style='border-color:var(--red); background:#2a1214; color:#ffb3b6; font-size:14.5px'>" +
-      "🚫 <b>NO operes con " + lev + "x en esta moneda.</b> A este apalancamiento te liquidarían en " + fmtPrecio(liq, dec) +
-      ", ANTES de que tu stop loss (" + fmtPrecio(sl, dec) + ") alcance a cerrarte. Es decir: tu stop no te protegería, " +
-      "y perderías <b>todo el margen depositado</b>. <b>Baja el apalancamiento</b> hasta que aquí aparezca ✔.</div>"
-    : "";
-
-  return (gananciaPrimero ? fichaRapida + alertaLiq : "") + "<div class='filas'>" + filas + "</div>" +
-    (noSePuedePartir
-      ? "<div class='nota alerta'>⚠️ <b>Esta posición no se puede partir en dos.</b> " + d.nombre + " solo se negocia de " + fl.paso +
-        " en " + fl.paso + ", y con esta cantidad (" + cantidad.toFixed(decQty) + ") la mitad no llegaría al mínimo. " +
-        "Aquí es todo o nada: o cierras entera, o la dejas con su Take Profit. " +
-        "Para poder cobrar por el camino necesitas una posición de al menos <b>" + (2 * (fl.paso || 0)).toFixed(decQty) + " " + d.nombre +
-        "</b> (unos $" + (2 * (fl.paso || 0) * entrada / lev).toFixed(2) + " de margen a " + lev + "x).</div>"
-      : "") +
-    (gananciaPrimero && d.efic < 0.25 && cant1 > 0
-      ? "<div class='nota alerta'>⏳ <b>Con este mercado, cuenta con NO llegar al objetivo 2.</b> " + d.nombre +
-        " avanza dando tumbos (eficiencia " + (d.efic*100).toFixed(0) + "%), y en estas condiciones el precio sube y baja sin recorrer distancias largas. " +
-        "Por eso importa tanto <b>cerrar la mitad en el Objetivo 1 (" + fmtPrecio(tp1, dec) + ")</b>: es la diferencia entre cobrar $" +
-        ganaParcial.toFixed(2) + " o ver cómo la ganancia se evapora esperando algo que quizá no llegue.</div>"
-      : "") +
-    (stopEstructural ? "<div class='nota'>🛡️ El stop no está puesto a una distancia cualquiera: se colocó <b>detrás del " +
-      (long ? "mínimo" : "máximo") + " reciente</b> del mercado, para que no salte por el vaivén normal del precio. " +
-      "Por eso está algo más lejos y la posición es más pequeña — arriesgas lo mismo, pero con más aire.</div>" : "") +
-    "<div class='nota'>La pérdida indicada supone que el stop se ejecuta al precio marcado; en movimientos muy bruscos puede llenarse algo peor (deslizamiento). Tope absoluto de pérdida con margen aislado: los $" + margen.toFixed(2) + " depositados. La liquidación exacta la calcula Binance al abrir.</div>" +
-    (inversion !== null && invAjustada ? "<div class='nota alerta'>⚠️ No puedes invertir más que tu capital: ajusté la inversión a tu máximo.</div>" : "") +
-    (inversion !== null && Math.abs(margen - inversion) > 0.01
-      ? "<div class='nota'>Tu inversión quedó en <b>$" + margen.toFixed(2) + "</b> en vez de $" + inversion.toFixed(2) +
-        " porque Binance solo negocia " + d.nombre + " en múltiplos de " + fl.paso + ", y la cantidad se ajustó hacia abajo.</div>"
-      : "") +
-    (inversion !== null ? (perdidaTotal > riesgoUSD * 1.05
-      ? "<div class='nota alerta'>⚠️ Invirtiendo $" + margen.toFixed(2) + " arriesgas $" + perdidaTotal.toFixed(2) + " si toca el SL (" + (perdidaTotal/capital*100).toFixed(1) + "% de tu capital), más del " + riesgoPct + "% que tienes configurado. Para respetar tu regla, invierte máximo <b>$" + Math.floor((riesgoUSD / distPct) / lev) + "</b> en esta moneda.</div>"
-      : "<div class='nota'>✔ Esta inversión respeta tu regla del " + riesgoPct + "%: si el stop salta, pierdes $" + perdidaTotal.toFixed(2) + " (" + (perdidaTotal/capital*100).toFixed(1) + "% de tu capital).</div>") : "") +
-    (ajustado ? "<div class='nota alerta'>⚠️ El stop loss de esta moneda está muy cerca del precio, así que la posición completa usaría demasiado margen. Se redujo el tamaño para que el margen no pase del 25% de tu capital; por eso el riesgo real es menor al " + riesgoPct + "%.</div>" : "") +
-    (gananciaPrimero
-      ? fichaOrden(d, long, lev, cantidad.toFixed(decQty), margen, sl, tp, dec) +
-        checklist(d, long, slAntesDeLiq, !posInvalida) +
-        gestionPosicion(d, long, entrada, sl, tp, dec, cantidad, comision, fl.tick)
-      : "<ul class='lista'>" +
-        "<li>En Binance: elige <b>margen AISLADO</b> (no cruzado) y apalancamiento <b>" + lev + "x</b> ANTES de abrir.</li>" +
-        "<li>Abre la posición y coloca el <b>SL y el TP inmediatamente</b> (orden TP/SL de cierre).</li>" +
-        "<li>No muevas el stop loss. Máximo 2 posiciones abiertas a la vez.</li>" +
-        "<li>Los precios cambian cada segundo: recalcula justo antes de entrar.</li>" +
-        "</ul>");
+  return "<div class='filas'>" + filas + "</div>" +
+    (alMinimo ? "<div class='nota'>ℹ️ Con tu regla de riesgo la posición saldría por debajo del mínimo que Binance acepta en " + d.nombre +
+      ", así que el plan usa ese mínimo (" + cantidad.toFixed(decQty) + " " + d.nombre + ").</div>" : "") +
+    (niv.estructural ? "<div class='nota'>🛡️ El stop se colocó <b>detrás del " + (long ? "mínimo" : "máximo") +
+      " reciente</b> del mercado, para que no salte por el vaivén normal del precio.</div>" : "") +
+    "<div class='nota'>La pérdida indicada supone que el stop se ejecuta al precio marcado; en movimientos muy bruscos puede llenarse algo peor (deslizamiento). La liquidación exacta la calcula Binance al abrir.</div>";
 }
 
-// Checklist previo a operar. La app verifica sola lo que puede comprobar con datos;
-// el resto lo marcas tú. Si algo automático falla, no se opera y punto.
-function checklist(d, long, slProtege, posOk){
-  const auto = [];
-  const v = d.exp ? d.exp.veredicto : null;
-  auto.push({
-    ok: v === "pref" || v === "acep",
-    txt: "El estudio experto la aprueba",
-    det: !d.exp ? "No ha pasado por el estudio (no está entre las 10 primeras). Vas a ciegas."
-       : v === "pref" ? "Veredicto: Preferida (" + d.exp.pts + "/100)."
-       : v === "acep" ? "Veredicto: Aceptable (" + d.exp.pts + "/100)."
-       : "Veredicto: " + (v === "desc" ? "NO OPERAR" : "Riesgosa") + " (" + d.exp.pts + "/100). Este solo motivo basta para no entrar."
-  });
-  if (ctxBTC && d.symbol !== "BTCUSDT"){
-    const aFavor = long ? ctxBTC.alcista : ctxBTC.bajista;
-    auto.push({
-      ok: aFavor,
-      txt: "Bitcoin va en tu misma dirección",
-      det: aFavor ? "Bitcoin está " + (ctxBTC.alcista ? "subiendo" : "bajando") + " y tú vas al mismo lado."
-        : "Bitcoin está " + (ctxBTC.alcista ? "SUBIENDO" : "BAJANDO") + " y tú irías en " +
-          (long ? "LONG" : "SHORT") + ": remas contra el mercado entero."
-    });
-  }
-  auto.push({ ok: slProtege, txt: "El stop loss actúa antes que la liquidación",
-    det: slProtege ? "Con este apalancamiento, tu stop te cierra mucho antes de que te liquiden."
-                   : "A este apalancamiento te liquidarían ANTES del stop. Bájalo." });
-  auto.push({ ok: posOk, txt: "La posición cumple los mínimos de Binance",
-    det: posOk ? "Cantidad y precios con los decimales que Binance acepta." : "La posición es demasiado pequeña para Binance." });
+// ---------- Ficha simple de la pestaña Operar ----------
+// Holgura que se deja sin usar del dinero que ella escribe. Binance pide el margen MÁS la
+// comisión de apertura (y un poco más en órdenes a mercado); si se usa hasta el último
+// centavo, responde «Margen insuficiente».
+const HOLGURA = 0.01;
 
-  const fallan = auto.filter(a => !a.ok).length;
-  const manual = [
-    "Elegí <b>margen AISLADO</b> y el apalancamiento que dice la ficha",
-    "Pulsé el botón correcto (<b>" + (long ? "largo/verde" : "corto/rojo") + "</b>), no el contrario",
-    "Puse el <b>Take Profit y el Stop Loss</b> con los valores exactos, y quedaron guardados",
-    "La barra de arriba dice <b>«✔ Niveles válidos»</b> justo ahora",
-    "Es mi <b>primera o segunda</b> posición abierta, no más",
-    "<b>No</b> llevo 3 pérdidas seguidas hoy"
-  ];
+// Calcula la operación con la dirección y el dinero que ELLA eligió.
+function planOperacion(d, long){
+  const lev = levConsulta();
+  const capital = capitalActual();
+  const riesgoPct = parseFloat(document.getElementById("riesgo").value);
+  const rr = parseFloat(document.getElementById("rr").value) || 2;
+  const entrada = d.precio;
+  const niv = calcularNiveles(d, long, entrada, rr);
+  const fl = filtros[d.symbol] || {};
+  const dec = fl.tick ? decimalesDe(fl.tick) : d.decimales;
+  const decQty = fl.paso ? decimalesDe(fl.paso) : 5;
+  const sl = aPaso(niv.sl, fl.tick, long ? "floor" : "ceil");
+  const tp = aPaso(niv.tp, fl.tick, long ? "ceil" : "floor");
 
-  return "<div class='check'>" +
-    "<h4>✅ Checklist antes de entrar</h4>" +
-    "<div class='cauto'>" + auto.map(a =>
-      "<div class='ci " + (a.ok ? "si" : "no") + "'><span class='cm'>" + (a.ok ? "✔" : "✘") + "</span>" +
-      "<span><b>" + a.txt + "</b><br><span class='cd'>" + a.det + "</span></span></div>").join("") + "</div>" +
-    (fallan
-      ? "<div class='veredictoCheck mal'>🚫 " + (fallan > 1
-          ? fallan + " comprobaciones automáticas han fallado"
-          : "Ha fallado 1 comprobación automática") +
-        ". <b>Mi consejo es no abrir esta operación.</b></div>"
-      : "<div class='veredictoCheck bien'>✔ Las comprobaciones automáticas están en orden. Ahora marca tú las de abajo antes de dar a confirmar.</div>") +
-    "<div class='cman'>" + manual.map((m, i) =>
-      "<label><input type='checkbox' class='chkman' onchange='revisarCheck()'> " + m + "</label>").join("") + "</div>" +
-    "<div id='cierreCheck' class='veredictoCheck neutro'>Te faltan 6 casillas por marcar.</div>" +
-    "</div>";
-}
-function revisarCheck(){
-  const cajas = [].slice.call(document.querySelectorAll(".chkman"));
-  const faltan = cajas.filter(c => !c.checked).length;
-  const el = document.getElementById("cierreCheck");
-  if (!el) return;
-  if (faltan){
-    el.className = "veredictoCheck neutro";
-    el.textContent = "Te falta" + (faltan > 1 ? "n " + faltan + " casillas" : " 1 casilla") + " por marcar.";
+  // El tamaño sale de lo que ella escribe: dinero (lo que tiene para poner) o monedas.
+  // Vacío = automático con su regla de riesgo, sin pasar del 25% del capital.
+  const vInv = parseFloat(document.getElementById("montoInvertir").value);
+  let modo, cantidad;
+  if (Number.isFinite(vInv) && vInv > 0){
+    modo = unidadEsMoneda() ? "monedas" : "dinero";
+    cantidad = modo === "monedas" ? vInv : vInv / ((1 + HOLGURA) * entrada * (1 / lev + TAKER_FEE));
   } else {
-    el.className = "veredictoCheck bien";
-    el.innerHTML = "✔ Checklist completo. Ya puedes confirmar la orden en Binance con tranquilidad.";
+    modo = "auto";
+    cantidad = Math.min(capital * riesgoPct / 100 / Math.abs(entrada - sl), capital * MARGEN_MAX_PCT * lev / entrada);
   }
+  if (fl.paso) cantidad = aPaso(cantidad, fl.paso, "floor");
+  // Por debajo del mínimo de Binance la orden no entra: en vez de bloquear, se usa el mínimo.
+  const minimo = cantidadMinima(fl, entrada);
+  const alMinimo = cantidad < minimo;
+  if (alMinimo) cantidad = minimo;
+
+  const nocional = cantidad * entrada;
+  const margen = nocional / lev;
+  const necesitas = (margen + nocional * TAKER_FEE) * (1 + HOLGURA);
+  const ganancia = cantidad * Math.abs(tp - entrada) - cantidad * (entrada + tp) * TAKER_FEE;
+  const perdida = cantidad * Math.abs(entrada - sl) + cantidad * (entrada + sl) * TAKER_FEE;
+  const distLiq = Math.min(0.9 / lev, 1 / lev - MMR_EST);
+  const liq = long ? entrada * (1 - distLiq) : entrada * (1 + distLiq);
+  const slAntesDeLiq = long ? sl > liq : sl < liq;
+  return { long, lev, capital, riesgoPct, entrada, sl, tp, dec, decQty, fl, modo, vInv, cantidad, alMinimo,
+    nocional, margen, necesitas, ganancia, perdida, liq, slAntesDeLiq, estructural: niv.estructural };
 }
 
 // Cerrar media posición NO es cerrar y volver a abrir: se cierra solo una parte y el
@@ -2733,36 +2671,34 @@ function gestionPosicion(d, long, entrada, sl, tp, dec, cantidad, comision, tick
     "</div>";
 }
 
-// Ficha con TODOS los campos del formulario de Binance, en el orden en que se llenan.
-function fichaOrden(d, long, lev, cant, margen, sl, tp, dec){
+// Ficha con los campos del formulario de Binance, en el orden en que se llenan.
+function fichaOrden(d, p){
   const campo = (n, et, vl) => "<div class='f'><span class='et'><span class='n'>" + n + "</span>" + et + "</span><span class='vl'>" + vl + "</span></div>";
   return "<div class='ficha'>" +
-    "<h4>📋 Ficha para Binance — cópiala campo por campo</h4>" +
+    "<h4>📋 Ficha para Binance — llénala en este orden</h4>" +
     campo(1, "Modo de margen", "AISLADO") +
-    campo(2, "Apalancamiento", lev + "x") +
+    campo(2, "Apalancamiento", p.lev + "x") +
     campo(3, "Tipo de orden", "MERCADO (Market)") +
-    campo(4, "Botón a pulsar", long ? "<span class='up'>▲ Abrir largo (verde)</span>" : "<span class='down'>▼ Abrir corto (rojo)</span>") +
-    campo(5, "Cantidad", "<span style='font-size:17px'>" + cant + " " + d.nombre + "</span>" +
-      "<br><span class='et' style='font-weight:400; font-size:12.5px'>Si tu campo está en USDT, escribe " +
-      (parseFloat(cant) * d.precio).toFixed(2) + " · Margen que se descuenta: $" + margen.toFixed(2) + "</span>") +
-    campo(6, "Take Profit", "<span class='up'>" + fmtPrecio(tp, dec) + "</span>") +
-    campo(7, "Stop Loss", "<span class='down'>" + fmtPrecio(sl, dec) + "</span>") +
-    campo(8, "Disparador (Trigger)", "Precio de marca") +
+    campo(4, "Cantidad", "<span style='font-size:17px'>" + p.cantidad.toFixed(p.decQty) + " " + d.nombre + "</span>" +
+      "<br><span class='et' style='font-weight:400; font-size:12.5px'>Si tu campo está en USDT, escribe " + p.nocional.toFixed(2) + "</span>") +
+    campo(5, "Take Profit", "<span class='up'>" + fmtPrecio(p.tp, p.dec) + "</span>") +
+    campo(6, "Stop Loss", "<span class='down'>" + fmtPrecio(p.sl, p.dec) + "</span>") +
+    campo(7, "Disparador (Trigger)", "Precio de marca") +
+    campo(8, "Botón a pulsar", p.long ? "<span class='up'>▲ Comprar / Long (verde)</span>" : "<span class='down'>▼ Vender / Short (rojo)</span>") +
     "</div>" +
-    "<div class='nota'>El <b>tipo de orden MERCADO</b> entra al precio de ahora mismo, que es con el que está hecho este plan (y su comisión de 0.05% ya está incluida en los cálculos). " +
-    "Si eliges <b>Límite</b>, Binance valida el TP y el SL contra <i>tu</i> precio límite, no contra el precio actual — es una causa habitual de que rechace los niveles.</div>" +
-    "<ul class='lista'>" +
-    "<li>Llena los campos <b>en ese orden</b>: el margen y el apalancamiento se eligen ANTES de abrir.</li>" +
-    "<li><b>Comprueba la cantidad antes de confirmar.</b> Binance tiene un selector que cambia el campo entre moneda y USDT, " +
-    "y un mínimo por debajo del cual redondea. Si abres con una cantidad menor a la de la ficha, ganarás y perderás en proporción: " +
-    "tu operación será más pequeña de lo que decidiste.</li>" +
+    "<button onclick='vigilarEstePlan()' style='margin-top:10px; padding:11px 18px; font-size:14px; background:var(--blue); border:none; color:#fff; font-weight:700; border-radius:8px; cursor:pointer'>" +
+    "📈 Ya la abrí — vigílamela</button>";
+}
+
+// Consejos de la ficha. Van dentro de «Más detalles» para no tapar los números.
+function notasFicha(long){
+  return "<ul class='lista'>" +
+    "<li>El margen y el apalancamiento se eligen <b>antes</b> de abrir.</li>" +
+    "<li>Con orden <b>MERCADO</b> entras al precio de ahora, que es con el que está hecha la ficha. Con <b>Límite</b>, Binance valida el TP y el SL contra tu precio límite y puede rechazarlos.</li>" +
+    "<li><b>Comprueba la cantidad antes de confirmar</b>: Binance tiene un selector que cambia el campo entre moneda y USDT.</li>" +
     "<li>" + (long ? "En LONG el TP va ARRIBA del precio y el SL ABAJO." : "En SHORT el TP va ABAJO del precio y el SL ARRIBA.") + " Si los inviertes, Binance los rechaza.</li>" +
     "<li>No muevas el stop loss. Máximo 2 posiciones abiertas a la vez.</li>" +
-    "<li>Los precios cambian cada segundo: recalcula justo antes de entrar.</li>" +
-    "</ul>" +
-    "<button onclick='vigilarEstePlan()' style='margin-top:6px; padding:11px 18px; font-size:14px; background:var(--blue); border:none; color:#fff; font-weight:700; border-radius:8px; cursor:pointer'>" +
-    "📈 Ya la abrí — vigílamela</button>" +
-    "<div class='pista' style='margin-top:6px'>Pulsa esto cuando hayas abierto la operación en Binance: la paso a la pestaña «Mi posición» con estos mismos datos, lista para seguirla.</div>";
+    "</ul>";
 }
 function fila(k, v){
   return "<div class='fila'><span class='k'>" + k + "</span><span class='v'>" + v + "</span></div>";
@@ -2878,7 +2814,6 @@ async function consultarMoneda(){
     const hSup = await tendenciaDe(symbol, tfSuperior(tf));
     if (!ctxBTC) ctxBTC = await tendenciaDe("BTCUSDT", tfSuperior(tf));
     evaluarExperto(d, hSup, ctxBTC, tfSuperior(tf));
-    dirForzada = null;   // cada moneda empieza con la dirección que sugiere el mercado
     ultimaConsulta = { d, tf };
     res.innerHTML = htmlConsulta(d, tf);
     arrancarVigilancia(d);
@@ -2889,62 +2824,75 @@ async function consultarMoneda(){
   }
 }
 
+// Ficha de Operar: la dirección y el dinero los decide ella. Arriba van los números para
+// Binance y la opinión de la app en una línea; el resto queda plegado en «Más detalles».
 function htmlConsulta(d, tf){
-  nivelesPlan = null;
-  const cab = "<div class='planTitulo' style='margin-top:14px'><span class='par'>" + d.nombre + "</span>";
+  const p = planOperacion(d, dirElegida);
+  const long = p.long;
+  nivelesPlan = { long, sl: p.sl, tp: p.tp };
+  // Se guarda para poder mandarla a «Mi posición» sin volver a escribir nada.
+  planParaVigilar = { symbol: d.symbol, nombre: d.nombre, long, entrada: p.entrada,
+    cant: p.cantidad, tp: p.tp, sl: p.sl, lev: p.lev, dec: p.dec };
+
+  const cab = "<div class='planTitulo' style='margin-top:14px'><span class='par'>" + d.nombre + "</span>" +
+    "<span class='senal " + (long ? "LONG" : "SHORT") + "'>" + (long ? "LONG — apuestas a que sube" : "SHORT — apuestas a que baja") + "</span>" +
+    "<span class='precio'>" + p.lev + "x aislado</span></div>";
   const vivo = "<div class='vivo' id='precioVivo'><span>📍 Precio de marca AHORA:</span>" +
     "<span class='precioGrande' id='pvValor'>" + fmtPrecio(d.precio, d.decimales) + " USDT</span>" +
     "<span class='pista' id='pvDelta'>recién consultado</span><span id='pvAviso'></span></div>";
-  const banner = l => "<div class='bannerDir " + (l ? "long" : "short") + "'>" +
-    (l ? "▲ ABRIR LARGO (COMPRAR / BUY-LONG) — el TP va ARRIBA y el SL ABAJO"
-       : "▼ ABRIR CORTO (VENDER / SELL-SHORT) — el TP va ABAJO y el SL ARRIBA") + "</div>";
+  const resumen = "<div class='resumen'>" +
+    "<div class='rcel inv'><span class='rt'>Pones</span><span class='rv'>$" + p.margen.toFixed(2) + "</span>" +
+      "<span class='rs'>de margen a " + p.lev + "x (posición de $" + p.nocional.toFixed(2) + ")</span></div>" +
+    "<div class='rcel gan'><span class='rt'>Si toca el Take Profit</span><span class='rv up'>+$" + p.ganancia.toFixed(2) + "</span>" +
+      "<span class='rs'>en " + fmtPrecio(p.tp, p.dec) + "</span></div>" +
+    "<div class='rcel per'><span class='rt'>Si toca el Stop Loss</span><span class='rv down'>−$" + p.perdida.toFixed(2) + "</span>" +
+      "<span class='rs'>en " + fmtPrecio(p.sl, p.dec) + "</span></div></div>";
 
-  if (d.senal !== "ESPERAR"){
-    const long = d.senal === "LONG";
-    return cab +
-      "<span class='senal " + d.senal + "'>" + (long ? "LONG (comprar)" : "SHORT (vender)") + "</span>" +
-      "<span class='precio'>" + notasDobles(d) + " · velas de " + etiquetaTf(tf) + " · " + levConsulta() + "x aislado</span></div>" +
-      dictamen(d, long) + vivo + avisoExperto(d) + banner(long) +
-      calcularFilasPlan(d, long, levConsulta(), true) + ayudaBinance();
+  // Si su dinero no llega al mínimo, se le dice con qué apalancamiento sí alcanzaría.
+  let levAlcanza = null;
+  if (p.alMinimo && p.modo === "dinero"){
+    levAlcanza = [].slice.call(document.getElementById("levConsulta").options).map(o => parseInt(o.value))
+      .filter(l => l > p.lev && (p.nocional / l + p.nocional * TAKER_FEE) * (1 + HOLGURA) <= p.vInv)[0] || null;
   }
+  // Bajo el resumen solo va lo que cambia lo que tiene que hacer, una línea cada cosa.
+  const libres = "💳 Ten al menos <b>$" + p.necesitas.toFixed(2) + " libres</b> en tu billetera de Futuros (margen + comisión de apertura), así Binance no te dice «margen insuficiente».";
+  const avisos =
+    (p.alMinimo
+      ? "<div class='nota'>ℹ️ Binance pide como mínimo <b>" + p.cantidad.toFixed(p.decQty) + " " + d.nombre + "</b> en esta moneda" +
+        (p.modo === "auto" ? "" : " y tu monto no llegaba") + ", así que la ficha usa ese mínimo. " + libres +
+        (levAlcanza ? " Con tus $" + p.vInv.toFixed(2) + " alcanzaría subiendo el apalancamiento a <b>" + levAlcanza + "x</b> (más riesgo de liquidación)." : "") + "</div>"
+      : "<div class='pista' style='margin-top:8px'>" + libres +
+        (p.modo === "auto" ? " Monto calculado con tu regla del " + p.riesgoPct + "%: escribe arriba el tuyo si prefieres otro." : "") + "</div>") +
+    (!p.slAntesDeLiq
+      ? "<div class='nota alerta' style='border-color:var(--red); background:#2a1214; color:#ffb3b6'>⚠️ <b>Con " + p.lev + "x te liquidarían en " +
+        fmtPrecio(p.liq, p.dec) + ", antes de tu Stop Loss.</b> Si el precio va en tu contra perderías todo el margen. Baja el apalancamiento.</div>"
+      : "");
 
-  const razonesHtml = "<ul class='razones'>" + d.razones.map(r => "<li>" + r + "</li>").join("") + "</ul>";
-  const alcista = d.tendencia === "Alcista", bajista = d.tendencia === "Bajista";
+  // Objetivo intermedio y demás cifras, para quien quiera el detalle.
+  const fl = p.fl;
+  const dist1R = Math.abs(p.entrada - p.sl);
+  const tp1 = aPaso(long ? p.entrada + dist1R : p.entrada - dist1R, fl.tick, long ? "floor" : "ceil");
+  const cant1 = fl.paso ? aPaso(p.cantidad / 2, fl.paso, "floor") : p.cantidad / 2;
+  const comision = p.nocional * TAKER_FEE * 2;
+  const pctCapital = p.perdida / p.capital * 100;
+  const detalle = "<div class='filas'>" +
+    fila("Precio de entrada (aprox.)", fmtPrecio(p.entrada, p.dec) + " USDT") +
+    fila("🛑 Stop Loss", fmtPrecio(p.sl, p.dec) + " <span class='down'>(" + (long ? "−" : "+") + (dist1R / p.entrada * 100).toFixed(2) + "%)</span>") +
+    fila("🎯 Take Profit", fmtPrecio(p.tp, p.dec) + " <span class='up'>(" + (long ? "+" : "−") + (Math.abs(p.tp - p.entrada) / p.entrada * 100).toFixed(2) + "%)</span>") +
+    (cant1 > 0 ? fila("Objetivo 1 — cierra la mitad (" + cant1.toFixed(p.decQty) + " " + d.nombre + ")", fmtPrecio(tp1, p.dec)) : "") +
+    fila("Pérdida si toca el SL", "−$" + p.perdida.toFixed(2) + " (" + pctCapital.toFixed(1) + "% de tu capital; tu regla es " + p.riesgoPct + "%)") +
+    fila("Liquidación (estimación prudente)", fmtPrecio(p.liq, p.dec) + " · SL protege " + (p.slAntesDeLiq ? "<span class='ok'>✔</span>" : "<span class='mal'>✘</span>")) +
+    fila("Comisiones (abrir y cerrar)", "~$" + comision.toFixed(2) + ", ya descontadas") +
+    (d.funding !== undefined ? fila("Funding (cada " + d.fundingHoras + " h)", (d.funding * 100).toFixed(4) + "% · " + descFunding(d.funding, long)) : "") +
+    "</div>" +
+    (p.estructural ? "<div class='nota'>🛡️ El stop está <b>detrás del " + (long ? "mínimo" : "máximo") +
+      " reciente</b> del mercado, para que no salte por el vaivén normal del precio.</div>" : "");
 
-  if (!alcista && !bajista){
-    // Sin tendencia no hay dirección honesta que recomendar, pero los números se
-    // muestran igual: ella decide el lado y ve exactamente qué arriesga.
-    const long = dirForzada !== null ? dirForzada : (d.e20 >= d.e50);
-    return cab + "<span class='senal ESPERAR'>ESPERAR</span>" +
-      "<span class='precio'>velas de " + etiquetaTf(tf) + " · " + levConsulta() + "x aislado</span></div>" +
-      "<div class='dictamen no'><span class='dt'>NO la operes ahora</span>" +
-      "<span class='dx'>Esta moneda no tiene una dirección definida: ni comprar ni vender tiene sentido en este momento.</span></div>" +
-      vivo +
-      "<div class='planVacio'>Mi asesoría ahora mismo es <b>no entrar</b> en esta moneda:</div>" + razonesHtml +
-      "<div class='nota'>Sin tendencia definida no hay forma honesta de recomendarte comprar o vender: sería una moneda al aire. " +
-      "Lo sensato es buscar otra moneda o volver más tarde.</div>" +
-      "<details style='background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:13px 17px; margin-top:12px'>" +
-      "<summary style='cursor:pointer; font-weight:700; font-size:14px; color:var(--muted)'>Ver los números igualmente (no recomendado)</summary>" +
-      "<div style='margin-top:11px'>" +
-      "<div class='nota alerta'>⚠️ Esto <b>no es una recomendación</b>: la app sigue diciendo que no operes esta moneda. " +
-      "Son solo los números por si decides entrar bajo tu criterio.</div>" +
-      selectorDireccion(long) + banner(long) + calcularFilasPlan(d, long, levConsulta(), true) +
-      "</div></details>" + ayudaBinance();
-  }
-
-  const long = dirForzada !== null ? dirForzada : alcista;
-  return cab + "<span class='senal ESPERAR'>ESPERAR</span>" +
-    "<span class='precio'>velas de " + etiquetaTf(tf) + " · " + levConsulta() + "x aislado</span></div>" +
-    "<div class='dictamen quiza'><span class='dt'>ESPERA — todavía no</span>" +
-    "<span class='dx'>La tendencia de fondo es " + (long ? "alcista" : "bajista") + ", pero no se cumplen los filtros para entrar. " +
-    "Abajo tienes el plan por si decides hacerlo igual, pero mi consejo es esperar.</span></div>" +
-    vivo +
-    "<div class='planVacio'>Mi asesoría ahora mismo es <b>esperar</b> con esta moneda:</div>" + razonesHtml +
-    "<div class='nota alerta'>⚠️ Si aun así decides entrar, la tendencia de fondo es " +
-    (long ? "<b>alcista → LONG (comprar)</b>" : "<b>bajista → SHORT (vender)</b>") +
-    " y el plan prudente a " + levConsulta() + "x aislado sería el siguiente — pero recuerda que los filtros NO se cumplen:</div>" +
-    selectorDireccion(long) +
-    banner(long) + calcularFilasPlan(d, long, levConsulta(), true) + ayudaBinance();
+  return cab + opinionApp(d, long) + vivo + resumen + avisos + fichaOrden(d, p) +
+    "<details class='mas'><summary>Más detalles (niveles en %, qué hacer después de entrar, por qué opina eso la app)</summary>" +
+    detalle + notasFicha(long) + motivosOpinion(d) +
+    gestionPosicion(d, long, p.entrada, p.sl, p.tp, p.dec, p.cantidad, comision, fl.tick) +
+    ayudaBinance() + "</details>";
 }
 
 function ayudaBinance(){
@@ -3056,7 +3004,7 @@ function pintarEstudio(top, btc, htf){
       e.notas.map(n => "<li>" + n + "</li>").join("") + "</ul>" +
       "<div class='cierre'>Nunca abras las 10: <b>una operación a la vez</b>, y como mucho dos. " +
       "Si abres varias en la misma dirección, no estás diversificando — estás multiplicando la misma apuesta, porque todas siguen a Bitcoin.</div>" +
-      "<button onclick=\"asesorarRecomendada('" + mejor.nombre + "')\" style='margin-top:10px; padding:8px 16px; font-size:13.5px; background:var(--green); border:none; color:#fff; font-weight:700; border-radius:7px; cursor:pointer'>Ver su ficha para Binance</button>" +
+      "<button onclick=\"asesorarRecomendada('" + mejor.nombre + "', " + (mejor.senal === "LONG") + ")\" style='margin-top:10px; padding:8px 16px; font-size:13.5px; background:var(--green); border:none; color:#fff; font-weight:700; border-radius:7px; cursor:pointer'>Ver su ficha para Binance</button>" +
       "</div>";
   }
 
@@ -3068,6 +3016,7 @@ function pintarEstudio(top, btc, htf){
 
 // Arranque: se ejecuta al final, cuando todas las variables ya existen.
 pintarEstadoIA();
+marcarDireccion();
 // Si había posiciones vigiladas, se retoman solas al abrir la app.
 (function(){
   const g = recuperarPos();
@@ -3094,11 +3043,7 @@ function cambiarUnidad(){
   }
   if (ultimaConsulta) cambiarMonto(campo.value);
 }
-function cambiarUnidadRapida(u){
-  document.getElementById("unidadMonto").value = u;
-  cambiarUnidad();
-}
-// El recuadro de monto de la ficha rápida manda sobre el de arriba: se sincronizan.
+// Recalcula la ficha con el monto escrito.
 function cambiarMonto(v){
   document.getElementById("montoInvertir").value = v;
   if (ultimaConsulta){
@@ -3107,8 +3052,14 @@ function cambiarMonto(v){
   }
 }
 
-function asesorarRecomendada(nombre){
+// Abre la moneda en la pestaña Operar (antes se calculaba en una pestaña oculta y
+// parecía que el botón no hacía nada). long = null conserva la dirección elegida.
+function asesorarRecomendada(nombre, long){
   document.getElementById("monedaConsulta").value = nombre;
+  if (long === true || long === false) fijarDireccion(long);
+  const b = [].slice.call(document.querySelectorAll("nav.tabs button"))
+    .filter(x => (x.getAttribute("onclick") || "").indexOf("'operar'") >= 0)[0];
+  verPestana("operar", b);
   consultarMoneda();
 }
 </script>
